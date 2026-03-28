@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: bаzzar-bizzar-wake-up-service # Service name
+    env: node # Set to Node.js
+    plan: free
+    region: frankfurt # Singapore (Best for Binance/Bybit latency) or Frankfurt
+
+    # Commands from package.json
+    buildCommand: "npm install && npm run build"
+    startCommand: "npm run start"
+
+    # Health check endpoint
+    healthCheckPath: /health
+
+    # Environment Variables
+    envVars:
+      - key: PORT
+        value: 8000
+      # - key: SECRET_TOKEN
+      #   fromSecret: true
+      # - key: BIZZAR_KLINE_DATA_URL
+      #   fromSecret: true

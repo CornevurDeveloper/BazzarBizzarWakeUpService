@@ -1,0 +1,12 @@
+{
+  "tasks": {
+    "deploy": "deployctl deploy --prod",
+    "delete": "deployctl projects delete wake-up-service"
+  },
+  "deploy": {
+    "project": "wake-up-service",
+    "exclude": ["**/node_modules"],
+    "include": [],
+    "entrypoint": "server.ts"
+  }
+}
