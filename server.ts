@@ -28,6 +28,8 @@ app.head("/health", (req, res) => {
 
 app.get("/btc-price", (req, res) => {
   const btcPrice = Math.floor(Math.random() * (100000 - 1000 + 1)) + 1000;
+  console.log(`\n[API CALL] 💰 [${new Date().toISOString()}] GET /btc-price`);
+  console.log(`   💸 Generated random BTC Price: $${btcPrice}`);
   res.json({ btcPrice });
 });
 
