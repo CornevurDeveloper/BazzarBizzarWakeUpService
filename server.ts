@@ -35,16 +35,34 @@ app.get("/", (req, res) => {
   res.send("Bizzar Cron Wake-Up Service (Node.js)");
 });
 
+app.get("/test/:service/:timeframe", async (req, res) => {
+  const { service, timeframe } = req.params;
+  const srv = service.toUpperCase();
+  let baseUrl = "";
+  if (srv === "BAZZAR") baseUrl = process.env.BAZZAR_KLINE_FETCHER_URL || "";
+  else if (srv === "BIZZAR") baseUrl = process.env.BIZZAR_KLINE_FETCHER_URL || "";
+
+  if (!baseUrl) {
+    return res.status(400).send(`Base URL not found in .env for service: ${srv}`);
+  }
+
+  console.log(`\n--- MANUAL TRIGGER: ${srv} ${timeframe} ---`);
+  // We run it asynchronously to not block the request, or we can await it. We await it here.
+  await runTask(srv, baseUrl, `/api/jobs/run/${timeframe}`);
+  res.send(`Triggered ${srv} for timeframe ${timeframe}. Check console logs for results.`);
+});
+
 // -----------------------------------------------------------------------------
 // 2. Helpers
 // -----------------------------------------------------------------------------
 
 async function runTask(serviceName: string, baseUrl: string, taskEndpoint: string) {
   const url = `${baseUrl}${taskEndpoint}`;
-  console.log(`[TASK] 🚀 ${serviceName}${taskEndpoint}`);
+  const startTime = Date.now();
+  console.log(`\n[TASK START] 🚀 [${new Date().toISOString()}] ${serviceName} -> ${url}`);
 
   if (!SECRET_TOKEN) {
-    console.error(`❌ [TASK] Cannot run ${serviceName} job: SECRET_TOKEN is missing.`);
+    console.error(`❌ [TASK ERROR] Cannot run ${serviceName} job: SECRET_TOKEN is missing.`);
     return;
   }
 
@@ -57,20 +75,31 @@ async function runTask(serviceName: string, baseUrl: string, taskEndpoint: strin
       }
     });
 
+    const duration = Date.now() - startTime;
+    let responseBody = "";
+    try {
+      responseBody = await response.text();
+    } catch (e) {
+      responseBody = "[Could not read response body]";
+    }
+
     if (response.ok) {
-      console.log(`✅ [TASK] ${serviceName}${taskEndpoint} ok`);
-    } else if (response.status === 409) {
-      console.warn(`⚠️ [TASK] ${serviceName}${taskEndpoint} busy (409)`);
-    } else if (response.status === 403 || response.status === 401) {
-      console.error(`❌ [TASK] ${serviceName}${taskEndpoint} auth failed (${response.status})`);
+      console.log(`✅ [TASK SUCCESS] [${new Date().toISOString()}] ${serviceName}${taskEndpoint}`);
+      console.log(`   ⏱️ Duration: ${duration}ms | Status: ${response.status} ${response.statusText}`);
+      console.log(`   📄 Response: ${responseBody.slice(0, 500)}${responseBody.length > 500 ? '...' : ''}`);
     } else {
-      console.error(`❌ [TASK] ${serviceName}${taskEndpoint}: ${response.status}`);
+      console.error(`❌ [TASK FAILED] [${new Date().toISOString()}] ${serviceName}${taskEndpoint}`);
+      console.error(`   ⏱️ Duration: ${duration}ms | Status: ${response.status} ${response.statusText}`);
+      console.error(`   📄 Response: ${responseBody.slice(0, 500)}${responseBody.length > 500 ? '...' : ''}`);
     }
   } catch (error) {
+    const duration = Date.now() - startTime;
+    console.error(`❌ [TASK NETWORK/FETCH ERROR] [${new Date().toISOString()}] ${serviceName}${taskEndpoint}`);
+    console.error(`   ⏱️ Duration: ${duration}ms`);
     if (error instanceof Error) {
-      console.error(`❌ [TASK] ${serviceName}${taskEndpoint}: ${error.message}`);
+      console.error(`   💥 ${error.message}`);
     } else {
-      console.error(`❌ [TASK] ${serviceName}${taskEndpoint}: Unknown error`);
+      console.error(`   💥 Unknown error:`, error);
     }
   }
 }
