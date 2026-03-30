@@ -172,58 +172,10 @@ if (BAZZAR_URL) {
 }
 
 // -----------------------------------------------------------------------------
-// 5. Keep-Awake Ping (Randomly 10-15 min)
+// 5. External Keep-Awake (Cron-job.org)
 // -----------------------------------------------------------------------------
-
-function startKeepAwake() {
-  const baseUrl = process.env.BAZZAR_BIZZAR_WAKEUP_SERVICE;
-  
-  if (!baseUrl) {
-    console.warn("⚠️ [KEEP-AWAKE] No base URL provided in env (BAZZAR_BIZZAR_WAKEUP_SERVICE). Keep-awake disabled.");
-    return;
-  }
-
-  const url = `${baseUrl}/btc-price`;
-
-  const minMinutes = 8;
-  const maxMinutes = 10;
-
-  const ping = async () => {
-    try {
-      const res = await fetch(url, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
-          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
-          "Accept-Language": "en-US,en;q=0.9,ru;q=0.8",
-          "Accept-Encoding": "gzip, deflate, br, zstd",
-          "Connection": "keep-alive",
-          "Upgrade-Insecure-Requests": "1",
-          "Sec-Fetch-Dest": "document",
-          "Sec-Fetch-Mode": "navigate",
-          "Sec-Fetch-Site": "none",
-          "Sec-Fetch-User": "?1",
-          "Cache-Control": "max-age=0"
-        }
-      });
-      if (!res.ok) throw new Error(`Status ${res.status}`);
-      const data = await res.json();
-      console.log(`🔌 [KEEP-AWAKE] Ping successful. BTC: $${data.btcPrice}`);
-    } catch (err) {
-      if (err instanceof Error) {
-        console.error(`🔌 [KEEP-AWAKE] Failed to ping ${url}:`, err.message);
-      }
-    } finally {
-      const nextDelayMs = Math.floor(Math.random() * (maxMinutes - minMinutes + 1) + minMinutes) * 60 * 1000;
-      console.log(`🔌 [KEEP-AWAKE] Next ping in ${Math.round(nextDelayMs / 60000)} minutes.`);
-      setTimeout(ping, nextDelayMs);
-    }
-  };
-
-  console.log(`🔌 [KEEP-AWAKE] Initialized. First ping in 1 minute.`);
-  setTimeout(ping, 60000);
-}
-
-startKeepAwake();
+// We now rely entirely on external services (cron-job.org, UptimeRobot) 
+// hitting the /btc-price endpoint to keep the Render instance awake.
 
 // -----------------------------------------------------------------------------
 // 6. Start Server
@@ -233,3 +185,4 @@ app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(SECRET_TOKEN ? "🔑 SECRET_TOKEN is set." : "⚠️ SECRET_TOKEN is NOT set!");
 });
+
