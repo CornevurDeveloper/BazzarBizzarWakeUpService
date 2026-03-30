@@ -172,7 +172,42 @@ if (BAZZAR_URL) {
 }
 
 // -----------------------------------------------------------------------------
-// 5. Start Server
+// 5. Keep-Awake Ping (Randomly 10-15 min)
+// -----------------------------------------------------------------------------
+
+function startKeepAwake() {
+  const url = process.env.RENDER_EXTERNAL_URL 
+    ? `${process.env.RENDER_EXTERNAL_URL}/btc-price` 
+    : `https://bazzar-bizzar-wake-up-service.onrender.com/btc-price`;
+
+  const minMinutes = 10;
+  const maxMinutes = 15;
+
+  const ping = async () => {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Status ${res.status}`);
+      const data = await res.json();
+      console.log(`🔌 [KEEP-AWAKE] Ping successful. BTC: $${data.btcPrice}`);
+    } catch (err) {
+      if (err instanceof Error) {
+        console.error(`🔌 [KEEP-AWAKE] Failed to ping ${url}:`, err.message);
+      }
+    } finally {
+      const nextDelayMs = Math.floor(Math.random() * (maxMinutes - minMinutes + 1) + minMinutes) * 60 * 1000;
+      console.log(`🔌 [KEEP-AWAKE] Next ping in ${Math.round(nextDelayMs / 60000)} minutes.`);
+      setTimeout(ping, nextDelayMs);
+    }
+  };
+
+  console.log(`🔌 [KEEP-AWAKE] Initialized. First ping in 1 minute.`);
+  setTimeout(ping, 60000);
+}
+
+startKeepAwake();
+
+// -----------------------------------------------------------------------------
+// 6. Start Server
 // -----------------------------------------------------------------------------
 
 app.listen(PORT, () => {
