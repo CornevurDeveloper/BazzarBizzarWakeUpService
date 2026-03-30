@@ -176,9 +176,14 @@ if (BAZZAR_URL) {
 // -----------------------------------------------------------------------------
 
 function startKeepAwake() {
-  const url = process.env.RENDER_EXTERNAL_URL 
-    ? `${process.env.RENDER_EXTERNAL_URL}/btc-price` 
-    : `https://bazzar-bizzar-wake-up-service.onrender.com/btc-price`;
+  const baseUrl = process.env.BAZZAR_BIZZAR_WAKEUP_SERVICE;
+  
+  if (!baseUrl) {
+    console.warn("⚠️ [KEEP-AWAKE] No base URL provided in env (BAZZAR_BIZZAR_WAKEUP_SERVICE). Keep-awake disabled.");
+    return;
+  }
+
+  const url = `${baseUrl}/btc-price`;
 
   const minMinutes = 10;
   const maxMinutes = 15;
